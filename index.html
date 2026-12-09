@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#101827" />
+  <title>Smart Innovations — Склад</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --panel: #121d2e;
+      --panel2: #172438;
+      --text: #f3f6fb;
+      --muted: #8fa0b8;
+      --line: rgba(255,255,255,.08);
+      --accent: #55a7ff;
+      --good: #35c98a;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0 0 calc(28px + env(safe-area-inset-bottom));
+      background: var(--bg); color: var(--text);
+      font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .app { max-width: 720px; margin: 0 auto; padding: 20px 16px 30px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
+    .brand { display:flex; align-items:center; gap:11px; min-width:0; }
+    .logo {
+      width:42px; height:42px; border-radius:14px; display:grid; place-items:center;
+      background: linear-gradient(145deg,#2778d7,#174a8d); font-weight:800; letter-spacing:-1px;
+    }
+    .brand-title { font-weight:750; font-size:16px; }
+    .brand-subtitle { color:var(--muted); font-size:12px; }
+    .refresh {
+      border:1px solid var(--line); background:var(--panel); color:var(--text);
+      border-radius:12px; padding:9px 12px; font-size:13px;
+    }
+    h1 { font-size:25px; letter-spacing:-.6px; margin:0 0 5px; }
+    .caption { color:var(--muted); margin:0 0 20px; font-size:13px; }
+    .section-title { font-size:15px; font-weight:700; margin:22px 0 11px; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .card {
+      background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+      padding:15px; min-width:0;
+    }
+    .metric-label { color:var(--muted); font-size:12px; margin-bottom:9px; }
+    .metric-value { font-size:24px; line-height:1.1; font-weight:750; min-height:27px; }
+    .metric-note { color:var(--muted); font-size:11px; margin-top:7px; min-height:16px; }
+    .wide { grid-column:1/-1; }
+    .row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--line); }
+    .row:last-child { border-bottom:0; padding-bottom:0; }
+    .row:first-child { padding-top:0; }
+    .row-name { font-size:13px; }
+    .row-detail { color:var(--muted); font-size:11px; margin-top:2px; }
+    .row-value { font-weight:700; font-size:14px; text-align:right; white-space:nowrap; }
+    .status { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:11px; }
+    .dot { width:7px; height:7px; border-radius:50%; background:var(--good); }
+    .empty-line { min-height:20px; }
+    .footer { text-align:center; color:var(--muted); font-size:11px; margin-top:22px; }
+    .error { display:none; background:#3a2027; border:1px solid #713541; color:#ffd8df; border-radius:12px; padding:11px 13px; font-size:12px; margin:12px 0; }
+    button { cursor:pointer; }
+    @media (max-width:380px) {
+      .app { padding-left:12px; padding-right:12px; }
+      .metric-value { font-size:21px; }
+      .card { padding:13px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">SI</div>
+        <div>
+          <div class="brand-title">Smart Innovations</div>
+          <div class="brand-subtitle">Информационная панель</div>
+        </div>
+      </div>
+      <button class="refresh" id="refreshButton" type="button">Обновить</button>
+    </header>
+
+    <h1>Склад</h1>
+    <p class="caption" id="companyName"></p>
+    <div class="error" id="errorBox"></div>
+
+    <div class="section-title">Общая информация</div>
+    <section class="grid">
+      <article class="card">
+        <div class="metric-label">Товарных позиций</div>
+        <div class="metric-value" id="productsCount"></div>
+        <div class="metric-note" id="productsNote"></div>
+      </article>
+      <article class="card">
+        <div class="metric-label">Общий остаток</div>
+        <div class="metric-value" id="totalStock"></div>
+        <div class="metric-note" id="stockNote"></div>
+      </article>
+      <article class="card">
+        <div class="metric-label">Заказы покупателей</div>
+        <div class="metric-value" id="ordersCount"></div>
+        <div class="metric-note" id="ordersNote"></div>
+      </article>
+      <article class="card">
+        <div class="metric-label">Ожидают отгрузки</div>
+        <div class="metric-value" id="shipmentsCount"></div>
+        <div class="metric-note" id="shipmentsNote"></div>
+      </article>
+    </section>
+
+    <div class="section-title">Склады и остатки</div>
+    <section class="card" id="warehousesList">
+      <div class="empty-line"></div>
+    </section>
+
+    <div class="section-title">Последние заказы</div>
+    <section class="card" id="ordersList">
+      <div class="empty-line"></div>
+    </section>
+
+    <div class="section-title">Важные уведомления</div>
+    <section class="card" id="alertsList">
+      <div class="empty-line"></div>
+    </section>
+
+    <div class="footer">
+      Только просмотр · Изменение данных в мини-приложении недоступно
+      <div class="status" style="justify-content:center;margin-top:7px"><span class="dot"></span><span id="updatedAt"></span></div>
+    </div>
+  </main>
+
+<script>
+  // ============================================================
+  // ТОЧКА ПОДКЛЮЧЕНИЯ BACKEND / AI
+  // ============================================================
+  // Мини-приложение НЕ должно напрямую обращаться к МойСклад или OpenAI.
+  // Данные подготавливает ваш backend, а AI (если он понадобится)
+  // возвращает структурированные значения в согласованном JSON-формате.
+  //
+  // Позже заполнить:
+  const API_BASE_URL = "";             // например: https://ваш-домен.kz/api
+  const DASHBOARD_ENDPOINT = "";       // например: /miniapp/dashboard
+  //
+  // Backend должен проверять Telegram initData на сервере и права доступа.
+  // Не доверяйте company_id / user_id, переданным из браузера.
+  // Никаких POST/PUT/PATCH/DELETE запросов на изменение складских данных
+  // из этого интерфейса не предусмотрено.
+
+  const tg = window.Telegram?.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    try { tg.setHeaderColor("#0b1220"); tg.setBackgroundColor("#0b1220"); } catch (_) {}
+  }
+
+  // Пустая структура данных — сюда backend позже подставит значения.
+  // Поля намеренно пустые, пока интеграция не подключена.
+  const EMPTY_DASHBOARD = {
+    companyName: "",
+    productsCount: "",
+    productsNote: "",
+    totalStock: "",
+    stockNote: "",
+    ordersCount: "",
+    ordersNote: "",
+    shipmentsCount: "",
+    shipmentsNote: "",
+    warehouses: [],
+    recentOrders: [],
+    alerts: [],
+    updatedAt: ""
+  };
+
+  function setText(id, value) {
+    document.getElementById(id).textContent = value ?? "";
+  }
+
+  function renderRows(containerId, items, type) {
+    const container = document.getElementById(containerId);
+    container.replaceChildren();
+
+    (items || []).forEach(item => {
+      const row = document.createElement("div");
+      row.className = "row";
+
+      const left = document.createElement("div");
+      const name = document.createElement("div");
+      name.className = "row-name";
+      name.textContent = item.title ?? "";
+      left.appendChild(name);
+
+      if (item.detail) {
+        const detail = document.createElement("div");
+        detail.className = "row-detail";
+        detail.textContent = item.detail;
+        left.appendChild(detail);
+      }
+
+      const right = document.createElement("div");
+      right.className = "row-value";
+      right.textContent = item.value ?? "";
+
+      row.append(left, right);
+      container.appendChild(row);
+    });
+
+    if (!items || items.length === 0) {
+      const blank = document.createElement("div");
+      blank.className = "empty-line";
+      container.appendChild(blank);
+    }
+  }
+
+  function renderDashboard(data) {
+    setText("companyName", data.companyName);
+    setText("productsCount", data.productsCount);
+    setText("productsNote", data.productsNote);
+    setText("totalStock", data.totalStock);
+    setText("stockNote", data.stockNote);
+    setText("ordersCount", data.ordersCount);
+    setText("ordersNote", data.ordersNote);
+    setText("shipmentsCount", data.shipmentsCount);
+    setText("shipmentsNote", data.shipmentsNote);
+    setText("updatedAt", data.updatedAt);
+
+    renderRows("warehousesList", data.warehouses, "warehouse");
+    renderRows("ordersList", data.recentOrders, "order");
+    renderRows("alertsList", data.alerts, "alert");
+  }
+
+  async function loadDashboard() {
+    const errorBox = document.getElementById("errorBox");
+    errorBox.style.display = "none";
+
+    // Пока адрес API пустой — показываем пустую панель без ошибок.
+    if (!API_BASE_URL || !DASHBOARD_ENDPOINT) {
+      renderDashboard(EMPTY_DASHBOARD);
+      return;
+    }
+
+    try {
+      const response = await fetch(API_BASE_URL + DASHBOARD_ENDPOINT, {
+        method: "GET",
+        headers: {
+          "Accept": "application/json",
+          "X-Telegram-Init-Data": tg?.initData || ""
+        },
+        cache: "no-store"
+      });
+
+      if (!response.ok) throw new Error("Не удалось получить данные панели.");
+      const data = await response.json();
+      renderDashboard({ ...EMPTY_DASHBOARD, ...data });
+    } catch (error) {
+      errorBox.textContent = error.message || "Ошибка загрузки данных.";
+      errorBox.style.display = "block";
+    }
+  }
+
+  document.getElementById("refreshButton").addEventListener("click", loadDashboard);
+  renderDashboard(EMPTY_DASHBOARD);
+  loadDashboard();
+</script>
+</body>
+</html>
